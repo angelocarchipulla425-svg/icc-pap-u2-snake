@@ -82,4 +82,12 @@ public class Partida {
         );
         generarNuevaComida();
     }
+
+    public EstadoPartida getEstado() {
+        return estado;
+    }
+
+    public FabricaComida getFabricaComida() {
+        return fabricaComida;
+    }
 }
