@@ -10,12 +10,14 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Random;
 
 public class VentanaSnake extends JFrame {
 
     private static final Color BG_VENTANA = new Color(33, 43, 51);
+    private static final Color BG_BARRA = new Color(24, 32, 39);
     private static final Color BG_TARJETA = new Color(45, 58, 68);
     private static final Color BG_TABLERO = new Color(11, 20, 27);
     private static final Color VERDE = new Color(74, 232, 148);
@@ -44,11 +46,17 @@ public class VentanaSnake extends JFrame {
     private int record, puntajeExtra, ultimoBase, ticksMov, ticksSpawn, ticksVida, ticksEfecto;
     private Coordenada posPowerUp;
     private TipoPowerUp tipoTablero, activo;
+    private Point puntoArrastre;
 
     public VentanaSnake() {
         setTitle("SNAKE");
+        setUndecorated(true); // Permite barra superior oscura personalizada
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
+
+        Image iconoSerpiente = crearIconoSerpiente(32);
+        setIconImage(iconoSerpiente);
+
         partida = new Partida(new Tablero(CELDAS, CELDAS), new EstadoPreparado(), new ReglasBase(), new FabricaComidaNormal());
         ultimoBase = partida.getPuntaje();
 
@@ -64,19 +72,25 @@ public class VentanaSnake extends JFrame {
         botones.add(btnPausar);
         botones.add(btnReiniciar);
 
-        JPanel root = new JPanel();
-        root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
-        root.setBackground(BG_VENTANA);
-        root.setBorder(new EmptyBorder(16, 20, 14, 20));
+        JPanel contenido = new JPanel();
+        contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));
+        contenido.setBackground(BG_VENTANA);
+        contenido.setBorder(new EmptyBorder(12, 20, 14, 20));
 
         JLabel titulo = new JLabel("SNAKE", SwingConstants.CENTER);
         titulo.setFont(new Font("SansSerif", Font.BOLD, 28));
         titulo.setForeground(VERDE);
         for (Component c : new Component[]{titulo, marcadores, tablero, lblBanner, botones}) {
             if (c instanceof JComponent jc) jc.setAlignmentX(CENTER_ALIGNMENT);
-            root.add(c);
-            root.add(Box.createVerticalStrut(10));
+            contenido.add(c);
+            contenido.add(Box.createVerticalStrut(10));
         }
+
+        JPanel ventanaCompleta = new JPanel(new BorderLayout());
+        ventanaCompleta.setBackground(BG_VENTANA);
+        ventanaCompleta.setBorder(new LineBorder(new Color(62, 80, 95), 1));
+        ventanaCompleta.add(crearBarraTitulo(iconoSerpiente), BorderLayout.NORTH);
+        ventanaCompleta.add(contenido, BorderLayout.CENTER);
 
         btnJugar.addActionListener(e -> jugar());
         btnPausar.addActionListener(e -> pausar());
@@ -84,10 +98,110 @@ public class VentanaSnake extends JFrame {
         timer = new Timer(TICK_MS, e -> tick());
 
         configurarTeclas();
-        setContentPane(root);
+        setContentPane(ventanaCompleta);
         pack();
         setLocationRelativeTo(null);
         actualizarUI();
+    }
+
+    private JPanel crearBarraTitulo(Image icono) {
+        JPanel barra = new JPanel(new BorderLayout());
+        barra.setBackground(BG_BARRA);
+        barra.setPreferredSize(new Dimension(0, 32));
+        barra.setBorder(new EmptyBorder(0, 10, 0, 6));
+
+        JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 5));
+        izq.setOpaque(false);
+        JLabel lblIcono = new JLabel(new ImageIcon(icono.getScaledInstance(18, 18, Image.SCALE_SMOOTH)));
+        JLabel lblTitulo = new JLabel("SNAKE");
+        lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblTitulo.setForeground(TEXTO_SUAVE);
+        izq.add(lblIcono);
+        izq.add(lblTitulo);
+
+        JPanel der = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 4));
+        der.setOpaque(false);
+        JButton btnMin = botonVentana("—", TEXTO_SUAVE, new Color(45, 58, 68));
+        JButton btnCerrar = botonVentana("✕", TEXTO_SUAVE, ROJO);
+        btnMin.addActionListener(e -> setState(Frame.ICONIFIED));
+        btnCerrar.addActionListener(e -> dispose());
+        der.add(btnMin);
+        der.add(btnCerrar);
+
+        MouseAdapter drag = new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent e) { puntoArrastre = e.getPoint(); }
+            @Override public void mouseDragged(MouseEvent e) {
+                if (puntoArrastre != null) {
+                    Point loc = getLocation();
+                    setLocation(loc.x + e.getX() - puntoArrastre.x, loc.y + e.getY() - puntoArrastre.y);
+                }
+            }
+        };
+        barra.addMouseListener(drag);
+        barra.addMouseMotionListener(drag);
+
+        barra.add(izq, BorderLayout.WEST);
+        barra.add(der, BorderLayout.EAST);
+        return barra;
+    }
+
+    private JButton botonVentana(String texto, Color fgNormal, Color bgHover) {
+        JButton b = new JButton(texto);
+        b.setFont(new Font("SansSerif", Font.BOLD, 11));
+        b.setForeground(fgNormal);
+        b.setBackground(BG_BARRA);
+        b.setBorder(new EmptyBorder(3, 8, 3, 8));
+        b.setFocusPainted(false);
+        b.setContentAreaFilled(false);
+        b.setOpaque(true);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addMouseListener(new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) {
+                b.setBackground(bgHover);
+                b.setForeground(Color.WHITE);
+            }
+            @Override public void mouseExited(MouseEvent e) {
+                b.setBackground(BG_BARRA);
+                b.setForeground(fgNormal);
+            }
+        });
+        return b;
+    }
+
+    private Image crearIconoSerpiente(int size) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = img.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // Cuerpo curvo de la serpiente
+        g2.setStroke(new BasicStroke(size * 0.22f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(VERDE);
+        g2.drawArc(size / 6, size / 2, (int) (size * 0.55), (int) (size * 0.35), 180, 180);
+        g2.drawLine((int) (size * 0.16), (int) (size * 0.68), (int) (size * 0.28), (int) (size * 0.35));
+
+        // Cabeza de la serpiente
+        int hx = (int) (size * 0.22), hy = (int) (size * 0.16), hw = (int) (size * 0.52), hh = (int) (size * 0.34);
+        g2.setColor(VERDE.brighter());
+        g2.fillRoundRect(hx, hy, hw, hh, 10, 10);
+
+        // Lengua roja pequeña
+        g2.setColor(ROJO);
+        g2.setStroke(new BasicStroke(Math.max(1.5f, size * 0.05f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine(hx + hw, hy + hh / 2, hx + hw + size / 8, hy + hh / 2);
+
+        // Ojos
+        int eye = Math.max(4, size / 7);
+        g2.setColor(Color.WHITE);
+        g2.fillOval(hx + hw / 2, hy + 2, eye, eye);
+        g2.fillOval(hx + hw / 2, hy + hh - eye - 2, eye, eye);
+
+        g2.setColor(BG_TABLERO);
+        int pup = Math.max(2, eye / 2);
+        g2.fillOval(hx + hw / 2 + 2, hy + 3, pup, pup);
+        g2.fillOval(hx + hw / 2 + 2, hy + hh - eye - 1, pup, pup);
+
+        g2.dispose();
+        return img;
     }
 
     private void jugar() {
