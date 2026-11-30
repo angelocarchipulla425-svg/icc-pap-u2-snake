@@ -7,6 +7,7 @@ public class MainSwing {
         SwingUtilities.invokeLater(() -> {
             VentanaSnake ventana = new VentanaSnake();
             ventana.setVisible(true);
+       
         });
     }
 }

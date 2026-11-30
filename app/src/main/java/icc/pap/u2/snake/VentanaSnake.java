@@ -50,7 +50,7 @@ public class VentanaSnake extends JFrame {
 
     public VentanaSnake() {
         setTitle("SNAKE");
-        setUndecorated(true); // Permite barra superior oscura personalizada
+        setUndecorated(true); 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
 
@@ -241,7 +241,7 @@ public class VentanaSnake extends JFrame {
             Serpiente s = partida.getSerpiente();
             if (s != null && posPowerUp != null && s.getCabeza().equals(posPowerUp)) {
                 activo = tipoTablero;
-                ticksEfecto = 70; // 7.0s (70 * 100ms)
+                ticksEfecto = 70; // 7.0s
                 posPowerUp = null;
                 tipoTablero = null;
             }
