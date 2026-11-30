@@ -33,11 +33,16 @@ java {
 }
 
 application {
-    // Define the main class for the application.
-    mainClass = "icc.pap.u2.snake.App"
+    // Define la clase principal con la interfaz Swing
+    mainClass = "icc.pap.u2.snake.MainSwing"
 }
 
-tasks.named<Test>("test") {
-    // Use JUnit Platform for unit tests.
-    useJUnitPlatform()
+tasks.jar {
+    manifest {
+        attributes["Main-Class"] = "icc.pap.u2.snake.MainSwing"
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from({
+        configurations.runtimeClasspath.get().filter { it.name.endsWith("jar") }.map { zipTree(it) }
+    })
 }
